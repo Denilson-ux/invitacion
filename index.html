@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nuestra Boda – Marioli & Alfredo ♡</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --cream:#FAF6EE; --cream2:#F5EDDA;
+  --gold:#C9A84C;  --gold-lt:#E8D08A; --gold-dk:#9B7B2A;
+  --green:#6B8F71; --green-dk:#3E5C42;
+  --brown:#5C3D1E; --brown-lt:#8B6340;
+  --white:#FFFFFF;  --shadow:rgba(92,61,30,.18);
+}
+html { scroll-behavior:smooth; }
+body { background:var(--cream); font-family:'Lato',sans-serif; color:var(--brown); overflow-x:hidden; }
+
+/* ══ LOADER ══ */
+#loader {
+  position:fixed; inset:0; z-index:9999;
+  background:var(--cream);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px;
+  transition:opacity .8s ease, visibility .8s ease;
+}
+#loader.hide { opacity:0; visibility:hidden; pointer-events:none; }
+.loader-hearts { display:flex; gap:10px; }
+.loader-hearts span {
+  font-size:1.6rem;
+  animation:heartPop .8s ease-in-out infinite alternate;
+}
+.loader-hearts span:nth-child(2){ animation-delay:.2s; }
+.loader-hearts span:nth-child(3){ animation-delay:.4s; }
+@keyframes heartPop { from{transform:scale(.6);opacity:.3;} to{transform:scale(1.2);opacity:1;} }
+.loader-txt { font-family:'Great Vibes',cursive; font-size:2.2rem; color:var(--gold); }
+.loader-bar { width:180px; height:2px; background:var(--gold-lt); border-radius:2px; overflow:hidden; }
+.loader-bar-fill { height:100%; background:var(--gold); animation:loadFill 1.4s ease forwards; }
+@keyframes loadFill { from{width:0} to{width:100%} }
+
+/* ══ BG CANVAS ══ */
+#particleCanvas { position:fixed; inset:0; pointer-events:none; z-index:0; }
+
+/* ══ FLOWERS ══ */
+.flower-container { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+.flower {
+  position:absolute; font-size:1.3rem;
+  animation:flowerDrift linear infinite; opacity:0;
+}
+@keyframes flowerDrift {
+  0%   { transform:translate(0,-30px) rotate(0deg); opacity:0; }
+  8%   { opacity:.7; }
+  92%  { opacity:.4; }
+  100% { transform:translate(var(--dx,30px),108vh) rotate(var(--dr,360deg)); opacity:0; }
+}
+
+/* ══ MUSIC PLAYER ══ */
+#musicPlayer {
+  position:fixed; bottom:24px; right:20px; z-index:200;
+  display:flex; align-items:center; gap:10px;
+  background:linear-gradient(135deg,rgba(92,61,30,.92),rgba(60,35,10,.95));
+  backdrop-filter:blur(12px);
+  border:1px solid rgba(201,168,76,.4);
+  border-radius:100px;
+  padding:10px 18px 10px 12px;
+  box-shadow:0 8px 32px rgba(92,61,30,.35);
+  transform:translateY(80px);
+  transition:transform .5s cubic-bezier(.22,1,.36,1);
+}
+#musicPlayer.visible { transform:translateY(0); }
+#musicPlayBtn {
+  width:36px; height:36px; border-radius:50%;
+  background:linear-gradient(135deg,var(--gold-dk),var(--gold));
+  border:none; cursor:pointer; color:white; font-size:1rem;
+  display:flex; align-items:center; justify-content:center;
+  transition:transform .2s; flex-shrink:0;
+  box-shadow:0 3px 12px rgba(201,168,76,.5);
+}
+#musicPlayBtn:hover { transform:scale(1.1); }
+.music-info { display:flex; flex-direction:column; min-width:0; }
+.music-title { font-size:.72rem; font-weight:700; color:var(--gold-lt); letter-spacing:.08em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:130px; }
+.music-sub   { font-size:.62rem; color:rgba(255,255,255,.5); font-style:italic; }
+.music-bars  { display:flex; align-items:flex-end; gap:2px; height:16px; }
+.music-bars span {
+  width:3px; background:var(--gold); border-radius:2px;
+  animation:barDance .7s ease-in-out infinite alternate;
+}
+.music-bars span:nth-child(2){ animation-delay:.15s; height:10px; }
+.music-bars span:nth-child(3){ animation-delay:.3s;  height:14px; }
+.music-bars span:nth-child(4){ animation-delay:.1s;  height:8px; }
+.music-bars span:nth-child(5){ animation-delay:.25s; height:12px; }
+@keyframes barDance { from{height:4px;} to{height:16px;} }
+#musicPlayer.paused .music-bars span { animation-play-state:paused; }
+
+/* ══ HERO ══ */
+.hero {
+  position:relative; z-index:1;
+  min-height:100vh; display:flex; align-items:center; justify-content:center;
+  padding:48px 20px 60px; perspective:1400px;
+}
+.card-wrapper { width:100%; max-width:520px; transform-style:preserve-3d; }
+.card-wrapper.animate { animation:cardEntrance 2s cubic-bezier(.22,1,.36,1) both; }
+@keyframes cardEntrance {
+  from { opacity:0; transform:rotateX(35deg) rotateY(-18deg) translateY(90px) scale(.82); }
+  to   { opacity:1; transform:rotateX(0) rotateY(0) translateY(0) scale(1); }
+}
+
+.card {
+  background:linear-gradient(160deg,#fffdf8 0%,#faf4e8 50%,#f5edd8 100%);
+  border-radius:28px;
+  box-shadow:0 40px 100px rgba(92,61,30,.22), 0 10px 30px rgba(201,168,76,.18), inset 0 1px 0 rgba(255,255,255,.9);
+  padding:52px 44px 56px;
+  position:relative; overflow:hidden;
+  transform-style:preserve-3d;
+  transition:transform .25s ease, box-shadow .25s ease;
+}
+.card::before {
+  content:'';
+  position:absolute; inset:0;
+  background:radial-gradient(ellipse at 28% 18%,rgba(255,255,255,.6) 0%,transparent 62%);
+  pointer-events:none;
+}
+/* watermark rose */
+.card::after {
+  content:'♡';
+  position:absolute; bottom:-20px; right:-10px;
+  font-size:9rem; color:rgba(201,168,76,.06);
+  pointer-events:none; line-height:1;
+}
+
+/* gold corner frame */
+.card-frame { position:absolute; inset:14px; border:1.5px solid var(--gold-lt); border-radius:18px; pointer-events:none; }
+.card-frame::before,.card-frame::after { content:''; position:absolute; width:28px; height:28px; border-color:var(--gold); border-style:solid; }
+.card-frame::before { top:-1px; left:-1px; border-width:2px 0 0 2px; border-radius:5px 0 0 0; }
+.card-frame::after  { bottom:-1px; right:-1px; border-width:0 2px 2px 0; border-radius:0 0 5px 0; }
+/* extra corners */
+.card-frame .corner-tr,.card-frame .corner-bl { position:absolute; width:28px; height:28px; border-color:var(--gold); border-style:solid; }
+.card-frame .corner-tr { top:-1px; right:-1px; border-width:2px 2px 0 0; border-radius:0 5px 0 0; }
+.card-frame .corner-bl { bottom:-1px; left:-1px; border-width:0 0 2px 2px; border-radius:0 0 0 5px; }
+
+/* ══ PHOTO ══ */
+.photo-ring {
+  width:210px; height:210px; margin:0 auto 30px;
+  position:relative;
+  animation:floatY 4s ease-in-out infinite;
+  cursor:pointer;
+}
+@keyframes floatY { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-10px);} }
+
+/* spinning gold ring */
+.photo-ring::before {
+  content:''; position:absolute; inset:-7px; border-radius:50%;
+  background:conic-gradient(var(--gold) 0deg,var(--gold-lt) 90deg,var(--gold-dk) 180deg,var(--gold-lt) 270deg,var(--gold) 360deg);
+  animation:ringRotate 8s linear infinite;
+}
+@keyframes ringRotate { to{transform:rotate(360deg);} }
+
+/* second slower ring */
+.photo-ring-outer {
+  position:absolute; inset:-14px; border-radius:50%;
+  border:1px dashed rgba(201,168,76,.35);
+  animation:ringRotate 20s linear infinite reverse;
+}
+
+.photo-inner {
+  position:absolute; inset:5px; border-radius:50%; overflow:hidden;
+  background:linear-gradient(135deg,#e8d4a0,#c9a84c);
+  display:flex; align-items:center; justify-content:center;
+  border:3px solid var(--white);
+  box-shadow:0 8px 32px rgba(92,61,30,.25);
+}
+.photo-inner img { width:100%; height:100%; object-fit:cover; transition:transform .4s ease; }
+.photo-inner:hover img { transform:scale(1.05); }
+.photo-placeholder { text-align:center; color:var(--brown-lt); padding:12px; }
+.photo-placeholder .ph-icon { font-size:2.8rem; opacity:.5; display:block; margin-bottom:6px; }
+.photo-placeholder p { font-size:.75rem; font-style:italic; opacity:.65; line-height:1.4; }
+.photo-placeholder .ph-hint { font-size:.65rem; margin-top:4px; color:var(--gold-dk); opacity:.8; }
+
+/* floating leaves */
+.photo-leaves { position:absolute; inset:-20px; pointer-events:none; }
+.leaf {
+  position:absolute; border-radius:0 80% 0 80%;
+  background:var(--green); opacity:.8;
+  animation:leafSway 3.5s ease-in-out infinite;
+}
+.leaf:nth-child(1){width:38px;height:38px;top:0;left:22px;transform:rotate(-40deg);animation-delay:0s;}
+.leaf:nth-child(2){width:28px;height:28px;top:14px;right:0;transform:rotate(60deg);animation-delay:.5s;background:var(--green-dk);}
+.leaf:nth-child(3){width:34px;height:34px;bottom:4px;left:0;transform:rotate(120deg);animation-delay:1s;}
+.leaf:nth-child(4){width:24px;height:24px;bottom:22px;right:4px;transform:rotate(-120deg);animation-delay:1.5s;background:var(--green-dk);}
+.leaf:nth-child(5){width:20px;height:20px;top:50%;left:-8px;transform:rotate(180deg);animation-delay:.8s;}
+@keyframes leafSway { 0%,100%{transform-origin:50% 100%;scale:1;} 50%{scale:1.08;} }
+
+/* ══ TYPOGRAPHY ══ */
+.tag-nuestra {
+  font-family:'Great Vibes',cursive;
+  font-size:clamp(2.4rem,6vw,3.4rem);
+  color:var(--brown); text-align:center; line-height:1;
+  margin-bottom:2px;
+  text-shadow:0 2px 10px rgba(92,61,30,.1);
+}
+.tag-names {
+  font-family:'Great Vibes',cursive;
+  font-size:clamp(3rem,8vw,4.6rem);
+  background:linear-gradient(135deg,var(--gold-dk),var(--gold),#f0d060,var(--gold-dk));
+  background-size:200%;
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  text-align:center; line-height:1.1; margin-bottom:18px;
+  animation:shimmerText 4s ease-in-out infinite;
+}
+@keyframes shimmerText { 0%,100%{background-position:0%;} 50%{background-position:100%;} }
+
+.ornament { display:flex; align-items:center; gap:10px; margin:0 auto 18px; width:fit-content; }
+.ornament hr { border:none; border-top:1px solid var(--gold-lt); width:55px; }
+
+.invite-text {
+  font-family:'Cormorant Garamond',serif; font-size:clamp(1rem,2.4vw,1.15rem);
+  font-style:italic; text-align:center; color:var(--brown-lt);
+  line-height:1.75; margin-bottom:28px; padding:0 6px;
+}
+
+/* ══ DATE BLOCK ══ */
+.date-block {
+  display:grid; grid-template-columns:1fr auto 1fr;
+  align-items:center; gap:10px;
+  border-top:1.5px solid var(--gold-lt); border-bottom:1.5px solid var(--gold-lt);
+  padding:16px 0; margin-bottom:26px;
+}
+.date-col { text-align:center; }
+.date-label { font-size:.62rem; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:var(--brown-lt); margin-bottom:4px; }
+.date-value { font-family:'Cormorant Garamond',serif; font-size:1rem; color:var(--brown); }
+.date-big {
+  font-family:'Cormorant Garamond',serif; font-size:clamp(3.5rem,9vw,5rem);
+  font-weight:300; color:var(--gold-dk); line-height:1; text-align:center;
+  text-shadow:0 4px 20px rgba(201,168,76,.28); position:relative;
+}
+.date-big::after {
+  content:'JULIO'; display:block;
+  font-size:.6rem; font-family:'Lato',sans-serif; font-weight:700;
+  letter-spacing:.24em; color:var(--gold); margin-top:3px;
+}
+
+/* ══ LOCATION ══ */
+.details { text-align:center; }
+.details p { font-family:'Cormorant Garamond',serif; font-size:clamp(.92rem,2.1vw,1.05rem); color:var(--brown-lt); line-height:1.8; }
+
+.closing {
+  font-family:'Great Vibes',cursive;
+  font-size:clamp(2rem,5vw,2.8rem);
+  color:var(--gold-dk); text-align:center; margin-top:26px;
+  text-shadow:0 2px 12px rgba(201,168,76,.2);
+}
+
+/* ══ SECTIONS (scroll) ══ */
+.section {
+  position:relative; z-index:1;
+  max-width:540px; margin:0 auto 64px; padding:0 20px;
+  opacity:0; transform:translateY(36px);
+  transition:opacity .9s ease, transform .9s ease;
+}
+.section.visible { opacity:1; transform:translateY(0); }
+
+.section-title {
+  font-family:'Great Vibes',cursive;
+  font-size:clamp(1.9rem,4.5vw,2.5rem);
+  text-align:center; color:var(--brown); margin-bottom:22px;
+}
+
+/* ══ PHOTO UPLOAD ══ */
+.upload-box {
+  border:2px dashed var(--gold-lt); border-radius:20px; padding:30px 20px;
+  text-align:center; background:rgba(255,255,255,.55); cursor:pointer;
+  transition:all .25s ease; position:relative; overflow:hidden;
+}
+.upload-box::before {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(135deg,rgba(201,168,76,.06),transparent);
+  opacity:0; transition:opacity .3s;
+}
+.upload-box:hover { border-color:var(--gold); background:rgba(255,255,255,.8); }
+.upload-box:hover::before { opacity:1; }
+.upload-box .up-icon { font-size:2.6rem; display:block; margin-bottom:10px; }
+.upload-box p { font-family:'Cormorant Garamond',serif; font-style:italic; color:var(--brown-lt); font-size:1rem; line-height:1.5; }
+.upload-box .up-hint { font-size:.78rem; color:var(--gold-dk); margin-top:6px; font-style:normal; }
+#photoInput { display:none; }
+
+/* ══ COUNTDOWN ══ */
+.countdown-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+.countdown-unit {
+  background:linear-gradient(145deg,#fffdf8,#f5edd8);
+  border-radius:18px; border:1px solid var(--gold-lt);
+  padding:20px 8px 16px; text-align:center;
+  box-shadow:0 8px 24px var(--shadow), inset 0 1px 0 rgba(255,255,255,.8);
+  transition:transform .2s, box-shadow .2s; position:relative; overflow:hidden;
+}
+.countdown-unit::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,var(--gold),transparent); }
+.countdown-unit:hover { transform:translateY(-5px); box-shadow:0 18px 44px var(--shadow); }
+.countdown-num { font-family:'Cormorant Garamond',serif; font-size:clamp(2rem,6vw,2.8rem); font-weight:300; color:var(--gold-dk); display:block; line-height:1; transition:transform .25s ease; }
+.countdown-lbl { font-size:.6rem; font-weight:700; letter-spacing:.15em; text-transform:uppercase; color:var(--brown-lt); margin-top:6px; display:block; }
+
+/* ══ MAP ══ */
+.map-wrapper {
+  border-radius:20px; overflow:hidden;
+  box-shadow:0 16px 48px var(--shadow), 0 0 0 1px var(--gold-lt);
+  position:relative;
+}
+.map-wrapper iframe { width:100%; height:300px; border:none; display:block; }
+.map-overlay-top {
+  position:absolute; top:0; left:0; right:0; height:40px;
+  background:linear-gradient(to bottom,rgba(250,246,238,.9),transparent);
+  pointer-events:none;
+}
+.map-overlay-bottom {
+  position:absolute; bottom:0; left:0; right:0; height:40px;
+  background:linear-gradient(to top,rgba(250,246,238,.9),transparent);
+  pointer-events:none;
+}
+.map-pin-badge {
+  position:absolute; top:14px; left:50%; transform:translateX(-50%);
+  background:linear-gradient(135deg,var(--gold-dk),var(--gold));
+  color:white; font-size:.72rem; font-weight:700; letter-spacing:.1em;
+  padding:6px 18px; border-radius:100px;
+  box-shadow:0 4px 16px rgba(201,168,76,.45);
+  white-space:nowrap;
+}
+.map-actions { display:flex; gap:12px; margin-top:14px; }
+
+/* ══ BUTTONS ══ */
+.btn {
+  font-family:'Lato',sans-serif; font-size:.8rem; font-weight:700;
+  letter-spacing:.12em; text-transform:uppercase; padding:14px 22px;
+  border-radius:100px; border:none; cursor:pointer;
+  transition:all .25s ease; position:relative; overflow:hidden;
+  display:inline-flex; align-items:center; gap:8px; justify-content:center;
+  text-decoration:none;
+}
+.btn::after { content:''; position:absolute; inset:0; background:rgba(255,255,255,.15); opacity:0; transition:opacity .2s; }
+.btn:hover::after { opacity:1; }
+.btn-primary {
+  background:linear-gradient(135deg,var(--gold-dk),var(--gold));
+  color:var(--white);
+  box-shadow:0 6px 24px rgba(201,168,76,.42);
+  flex:1;
+}
+.btn-primary:hover { transform:translateY(-3px); box-shadow:0 12px 36px rgba(201,168,76,.55); }
+.btn-outline { background:transparent; color:var(--brown); border:1.5px solid var(--gold); flex:1; }
+.btn-outline:hover { background:rgba(201,168,76,.08); transform:translateY(-2px); }
+.btn-map {
+  background:linear-gradient(135deg,var(--green-dk),var(--green));
+  color:var(--white);
+  box-shadow:0 6px 24px rgba(107,143,113,.35);
+  flex:1;
+}
+.btn-map:hover { transform:translateY(-3px); box-shadow:0 12px 36px rgba(107,143,113,.45); }
+
+/* ══ RSVP CARD ══ */
+.rsvp-card {
+  background:linear-gradient(160deg,#fffdf8,#f5edd8);
+  border-radius:24px; border:1px solid var(--gold-lt);
+  padding:38px 32px;
+  box-shadow:0 20px 60px var(--shadow);
+  text-align:center;
+}
+.rsvp-sub { font-family:'Cormorant Garamond',serif; font-style:italic; color:var(--brown-lt); font-size:1rem; margin-bottom:26px; }
+.rsvp-buttons { display:flex; gap:14px; flex-wrap:wrap; }
+
+/* ══ PROGRAM ══ */
+.program-list { list-style:none; }
+.program-item {
+  display:flex; align-items:flex-start; gap:16px; padding:16px 0;
+  border-bottom:1px solid rgba(201,168,76,.18);
+}
+.program-item:last-child { border-bottom:none; }
+.program-icon {
+  width:44px; height:44px; border-radius:50%; flex-shrink:0;
+  background:linear-gradient(135deg,var(--gold-dk),var(--gold));
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.2rem;
+  box-shadow:0 4px 14px rgba(201,168,76,.3);
+}
+.program-time { font-size:.68rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--gold-dk); margin-bottom:3px; }
+.program-name { font-family:'Cormorant Garamond',serif; font-size:1.1rem; color:var(--brown); }
+.program-desc { font-size:.8rem; color:var(--brown-lt); margin-top:2px; font-style:italic; }
+
+/* ══ TOAST ══ */
+#toast {
+  position:fixed; bottom:100px; left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--brown);
+  color:var(--cream); padding:13px 26px;
+  border-radius:100px;
+  font-family:'Cormorant Garamond',serif; font-size:1rem; font-style:italic;
+  z-index:9999; opacity:0; pointer-events:none;
+  transition:all .4s ease; white-space:nowrap;
+  box-shadow:0 8px 30px rgba(92,61,30,.35);
+}
+#toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* ══ SECTION DIVIDER ══ */
+.s-divider { position:relative; z-index:1; text-align:center; margin:0 auto 48px; }
+
+/* ══ FOOTER ══ */
+.footer {
+  position:relative; z-index:1;
+  text-align:center; padding:40px 20px 60px;
+  font-family:'Great Vibes',cursive;
+  font-size:clamp(1.8rem,5vw,2.4rem);
+  color:var(--gold-dk);
+  text-shadow:0 2px 12px rgba(201,168,76,.2);
+}
+.footer small { display:block; font-family:'Lato',sans-serif; font-size:.7rem; color:var(--brown-lt); font-style:normal; margin-top:8px; letter-spacing:.1em; }
+
+@media(max-width:480px){
+  .card { padding:38px 22px 44px; }
+  .photo-ring { width:175px; height:175px; }
+  .rsvp-card { padding:28px 18px; }
+  .map-wrapper iframe { height:240px; }
+  .countdown-num { font-size:1.7rem; }
+  #musicPlayer { right:12px; bottom:16px; }
+  .music-title { max-width:100px; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-hearts"><span>💛</span><span>♡</span><span>💛</span></div>
+  <p class="loader-txt">Marioli & Alfredo</p>
+  <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+</div>
+
+<!-- PARTICLES -->
+<canvas id="particleCanvas"></canvas>
+
+<!-- FLOWERS -->
+<div class="flower-container" id="flowerContainer"></div>
+
+<!-- MUSIC PLAYER -->
+<div id="musicPlayer">
+  <button id="musicPlayBtn" title="Reproducir música">▶</button>
+  <div class="music-info">
+    <span class="music-title">Canon in D — Wedding</span>
+    <span class="music-sub">Pachelbel · Ambiente</span>
+  </div>
+  <div class="music-bars">
+    <span style="height:6px"></span>
+    <span></span><span></span><span></span><span></span>
+  </div>
+</div>
+<audio id="bgAudio" loop></audio>
+
+<!-- ══════════════ HERO CARD ══════════════ -->
+<section class="hero">
+  <div class="card-wrapper" id="cardWrapper">
+    <div class="card" id="mainCard">
+      <div class="card-frame"><div class="corner-tr"></div><div class="corner-bl"></div></div>
+
+      <!-- PHOTO -->
+      <div class="photo-ring" id="photoRing">
+        <div class="photo-ring-outer"></div>
+        <div class="photo-leaves">
+          <div class="leaf"></div><div class="leaf"></div>
+          <div class="leaf"></div><div class="leaf"></div>
+          <div class="leaf"></div>
+        </div>
+        <div class="photo-inner" id="photoInner">
+            <img src="foto1.jpg" alt="Foto de los novios">
+        </div>
+      </div>
+      <input type="file" id="photoInput" accept="image/*">
+
+      <!-- TITLES -->
+      <p class="tag-nuestra">Nuestra Boda</p>
+      <p class="tag-names">Marioli y Alfredo</p>
+
+      <!-- ORNAMENT -->
+      <div class="ornament">
+        <hr>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M12 3C12 3 9.5 8 4 8C4 8 9.5 10.5 9.5 16C9.5 16 12 11.5 15 11C15 11 12.5 9.5 12 3Z" fill="#C9A84C" opacity=".8"/>
+          <path d="M12 3C12 3 14.5 8 20 8C20 8 14.5 10.5 14.5 16C14.5 16 12 11.5 9 11C9 11 11.5 9.5 12 3Z" fill="#C9A84C"/>
+          <circle cx="12" cy="17.5" r="1.8" fill="#9B7B2A" opacity=".5"/>
+          <circle cx="12" cy="21"   r="1.1" fill="#9B7B2A" opacity=".35"/>
+        </svg>
+        <hr>
+      </div>
+
+      <p class="invite-text">
+        Con el corazón lleno de alegría<br>
+        tenemos el gusto de invitarte a compartir<br>
+        este día tan especial de nuestras vidas
+      </p>
+
+      <!-- DATE -->
+      <div class="date-block">
+        <div class="date-col">
+          <p class="date-label">Día</p>
+          <p class="date-value">Sábado</p>
+        </div>
+        <div class="date-big">18</div>
+        <div class="date-col">
+          <p class="date-label">Hora</p>
+          <p class="date-value">A las 20:00</p>
+        </div>
+      </div>
+
+      <!-- LOCATION -->
+      <div class="details">
+        <p>Direccion barrio fides</p>
+        <p style="font-style:italic;font-size:.95rem;">Confirmar asistencia: (591) 67764283</p>
+      </div>
+
+      <p class="closing">Te esperamos</p>
+    </div>
+  </div>
+</section>
+
+<!-- DIVIDER -->
+<div class="s-divider">
+  <svg width="280" height="30" viewBox="0 0 280 30">
+    <line x1="0" y1="15" x2="116" y2="15" stroke="#C9A84C" stroke-width=".8" stroke-opacity=".4"/>
+    <path d="M122 15 Q130 7 140 15 Q150 23 158 15" stroke="#C9A84C" stroke-width="1.2" fill="none"/>
+    <circle cx="140" cy="15" r="3.5" fill="#C9A84C" opacity=".55"/>
+    <line x1="164" y1="15" x2="280" y2="15" stroke="#C9A84C" stroke-width=".8" stroke-opacity=".4"/>
+  </svg>
+</div>
+
+
+
+<!-- ══ COUNTDOWN ══ -->
+<div class="section" id="secCountdown">
+  <p class="section-title">Cuenta Regresiva</p>
+  <div class="countdown-grid">
+    <div class="countdown-unit"><span class="countdown-num" id="cdDays">--</span><span class="countdown-lbl">Días</span></div>
+    <div class="countdown-unit"><span class="countdown-num" id="cdHours">--</span><span class="countdown-lbl">Horas</span></div>
+    <div class="countdown-unit"><span class="countdown-num" id="cdMins">--</span><span class="countdown-lbl">Min</span></div>
+    <div class="countdown-unit"><span class="countdown-num" id="cdSecs">--</span><span class="countdown-lbl">Seg</span></div>
+  </div>
+</div>
+
+<!-- ══ MAPA ══ -->
+<div class="section" id="secMap">
+  <p class="section-title">Ubicación</p>
+  <div class="map-wrapper">
+    <!-- Mapa embebido — reemplaza la URL con tu ubicación real -->
+    <iframe
+    src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d500.0!2d-62.6245711!3d-16.8924275!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMTbCsDUzJzMyLjciUyA2MsKwMzcnMjguNSJX!5e1!3m2!1ses!2sbo!4v1700000000001"
+    allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Lugar de la ceremonia">
+    </iframe>
+    <div class="map-overlay-top"></div>
+    <div class="map-overlay-bottom"></div>
+  </div>
+  <p style="text-align:center;font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--brown-lt);font-size:.95rem;margin:14px 0 16px;">
+    Direccion barrio fides
+  </p>
+  <div class="map-actions">
+    <a class="btn btn-map"
+       href="https://www.google.com/maps/dir/?api=1&destination=-16.8924275,-62.6245711"
+     target="_blank" rel="noopener">
+      Cómo llegar
+    </a>
+    </div>
+</div>
+
+<!-- ══ RSVP ══ -->
+<div class="section" id="secRsvp">
+  <div class="rsvp-card">
+    <p class="section-title" style="margin-bottom:8px;">Confirma tu Asistencia</p>
+    <p class="rsvp-sub">Tu presencia es nuestro mejor regalo</p>
+    <div class="rsvp-buttons">
+      <button class="btn btn-primary" onclick="rsvp('yes')">Asistiré con gusto</button>
+      <button class="btn btn-outline" onclick="rsvp('no')">No podré asistir</button>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  Con amor, Marioli & Alfredo
+  <small>18 · 07 · 2026</small>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- ════════════ SCRIPTS ════════════ -->
+<script>
+/* ── LOADER ── */
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hide');
+    document.getElementById('cardWrapper').classList.add('animate');
+    setTimeout(() => {
+      document.getElementById('musicPlayer').classList.add('visible');
+    }, 1600);
+  }, 1500);
+});
+
+/* ── PARTICLES ── */
+(()=>{
+  const c = document.getElementById('particleCanvas');
+  const ctx = c.getContext('2d');
+  let W,H, pts=[];
+  const resize=()=>{ W=c.width=innerWidth; H=c.height=innerHeight; };
+  resize(); addEventListener('resize',resize);
+  const cols=['#C9A84C','#E8D08A','#9B7B2A','#FFFFFF','#6B8F71','#f0d060'];
+  class P {
+    constructor(){ this.reset(true); }
+    reset(init){ this.x=Math.random()*W; this.y=init?Math.random()*H:-10; this.r=Math.random()*2.5+.4; this.col=cols[Math.random()*cols.length|0]; this.spd=Math.random()*.55+.18; this.vx=(Math.random()-.5)*.35; this.a=Math.random()*.45+.12; this.wb=Math.random()*Math.PI*2; }
+    upd(){ this.wb+=.013; this.x+=Math.sin(this.wb)*.38+this.vx; this.y+=this.spd; if(this.y>H+8)this.reset(false); }
+    draw(){ ctx.save(); ctx.globalAlpha=this.a; ctx.fillStyle=this.col; ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+  }
+  for(let i=0;i<140;i++) pts.push(new P());
+  (function loop(){ ctx.clearRect(0,0,W,H); pts.forEach(p=>{p.upd();p.draw();}); requestAnimationFrame(loop); })();
+})();
+
+/* ── FLOATING PETALS ── */
+(()=>{
+  const wrap = document.getElementById('flowerContainer');
+  const emojis=['🌸','🌺','🌼','🍃','🌿','✿','❀','🌹','💮','🪷'];
+  function add(){
+    const el=document.createElement('div'); el.className='flower';
+    el.textContent=emojis[Math.random()*emojis.length|0];
+    const dur=Math.random()*13+10, dx=(Math.random()-.5)*130, dr=(Math.random()-.5)*800;
+    el.style.cssText=`left:${Math.random()*100}%;font-size:${Math.random()*.9+.7}rem;animation-duration:${dur}s;animation-delay:${Math.random()*6}s;--dx:${dx}px;--dr:${dr}deg;`;
+    wrap.appendChild(el);
+    setTimeout(()=>el.remove(),(dur+6)*1000);
+  }
+  for(let i=0;i<22;i++) setTimeout(add,i*350);
+  setInterval(add,1600);
+})();
+
+/* ── 3D CARD TILT ── */
+(()=>{
+  const card=document.getElementById('mainCard');
+  const wrap=document.getElementById('cardWrapper');
+  function move(e){
+    const r=card.getBoundingClientRect();
+    const cx=r.left+r.width/2, cy=r.top+r.height/2;
+    const px=(e.clientX||(e.touches&&e.touches[0].clientX)||cx)-cx;
+    const py=(e.clientY||(e.touches&&e.touches[0].clientY)||cy)-cy;
+    const rx=-(py/r.height)*14, ry=(px/r.width)*14;
+    card.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`;
+    card.style.boxShadow=`${-ry*2}px ${rx*2}px 90px rgba(92,61,30,.3),${-ry}px ${rx}px 32px rgba(201,168,76,.22),inset 0 1px 0 rgba(255,255,255,.9)`;
+  }
+  function leave(){
+    card.style.transition='transform .6s cubic-bezier(.22,1,.36,1),box-shadow .6s ease';
+    card.style.transform='rotateX(0) rotateY(0)';
+    setTimeout(()=>{card.style.transition='';},600);
+  }
+  wrap.addEventListener('mousemove',move);
+  wrap.addEventListener('mouseleave',leave);
+  wrap.addEventListener('touchmove',e=>{e.preventDefault();move(e);},{passive:false});
+  wrap.addEventListener('touchend',leave);
+})();
+
+/* ── COUNTDOWN ── */
+(()=>{
+  const target=new Date('2026-07-18T10:00:00');
+  const pad=n=>String(n).padStart(2,'0');
+  function upd(){
+    const diff=target-new Date();
+    if(diff<=0){ ['cdDays','cdHours','cdMins','cdSecs'].forEach(id=>document.getElementById(id).textContent='00'); return; }
+    document.getElementById('cdDays').textContent=pad(Math.floor(diff/86400000));
+    document.getElementById('cdHours').textContent=pad(Math.floor(diff%86400000/3600000));
+    document.getElementById('cdMins').textContent=pad(Math.floor(diff%3600000/60000));
+    const s=document.getElementById('cdSecs');
+    s.textContent=pad(Math.floor(diff%60000/1000));
+    s.style.transform='scale(1.15)'; setTimeout(()=>s.style.transform='scale(1)',130);
+  }
+  upd(); setInterval(upd,1000);
+})();
+
+/* ── PHOTO UPLOAD ── */
+document.getElementById('photoInput').addEventListener('change',function(){
+  if(!this.files[0]) return;
+  const fr=new FileReader();
+  fr.onload=e=>{
+    document.getElementById('photoInner').innerHTML=`<img src="${e.target.result}" alt="Foto de los novios">`;
+    showToast('¡Foto de los novios añadida! 💑');
+    burst();
+  };
+  fr.readAsDataURL(this.files[0]);
+});
+
+/* ── MUSIC PLAYER ── */
+(()=>{
+  const btn=document.getElementById('musicPlayBtn');
+  const player=document.getElementById('musicPlayer');
+  const audio=document.getElementById('bgAudio');
+  let playing=false;
+
+  // ⬇ Reemplaza esta URL con un audio .mp3 o .ogg de tu elección
+  // Ejemplo gratuito de una pieza de boda:
+  audio.src='/musica/musica1.mp3';
+
+  btn.addEventListener('click',()=>{
+    if(playing){
+      audio.pause(); btn.textContent='▶'; player.classList.add('paused'); playing=false;
+    } else {
+      audio.play().then(()=>{
+        btn.textContent='⏸'; player.classList.remove('paused'); playing=true;
+      }).catch(()=>showToast('Activa el sonido en tu navegador 🔊'));
+    }
+  });
+})();
+
+/* ── RSVP ── */
+function rsvp(ans){
+  if(ans==='yes'){ showToast('¡Gracias! Te esperamos con todo el amor 🌸'); burst(); }
+  else showToast('¡Gracias por avisarnos! Te echaremos de menos 💛');
+}
+
+/* ── TOAST ── */
+function showToast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg;
+  t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3400);
+}
+
+/* ── CONFETTI ── */
+function burst(){
+  const c=document.getElementById('particleCanvas'), ctx=c.getContext('2d');
+  const cx=c.width/2, cy=c.height*.4, pieces=[];
+  for(let i=0;i<90;i++){
+    const a=Math.random()*Math.PI*2, sp=Math.random()*9+2;
+    pieces.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-5,r:Math.random()*5+2,col:['#C9A84C','#E8D08A','#6B8F71','#FFFFFF','#f0d060','#9B7B2A'][Math.random()*6|0],a:1});
+  }
+  (function anim(){
+    pieces.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy; p.vy+=.22; p.a-=.016;
+      ctx.save(); ctx.globalAlpha=Math.max(0,p.a); ctx.fillStyle=p.col;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill(); ctx.restore();
+    });
+    if(pieces.some(p=>p.a>0)) requestAnimationFrame(anim);
+  })();
+}
+
+/* ── SCROLL REVEAL ── */
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible'); });
+},{threshold:.12});
+document.querySelectorAll('.section').forEach(el=>obs.observe(el));
+</script>
+</body>
+</html>
